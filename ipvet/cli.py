@@ -14,7 +14,7 @@ from ipvet.output import (
     print_report,
     print_summary,
 )
-from ipvet.resolver import resolve_to_ip
+from ipvet.resolver import resolve_exit_ip, resolve_to_ip
 
 
 def _run(coro):
@@ -46,13 +46,25 @@ def main(ctx):
 
 @main.command()
 @click.option("--ip", "-i", multiple=True, help="IP address or proxy string to check.")
+@click.option("--proxy", "-p", multiple=True, help="SOCKS5 proxy — connects through it to find the exit IP.")
 @click.option("--file", "-f", type=click.Path(exists=True), help="File with IPs (one per line).")
-@click.option("--timeout", default=10.0, show_default=True, help="Request timeout in seconds.")
+@click.option("--timeout", default=15.0, show_default=True, help="Request timeout in seconds.")
 @click.option("--detail", "-d", is_flag=True, help="Show per-IP blacklist detail.")
 @click.option("--output", "-o", type=click.Path(), help="Export results to JSON.")
-def check(ip, file, timeout, detail, output):
+def check(ip, proxy, file, timeout, detail, output):
     """Check IP reputation against blacklists and geo databases."""
     targets: list[str] = []
+
+    # Resolve exit IPs through SOCKS5 proxies
+    for raw in proxy:
+        console.print(f"[dim]Connecting through proxy to discover exit IP...[/dim]")
+        try:
+            exit_ip = _run(resolve_exit_ip(raw, timeout))
+            console.print(f"  [green]Exit IP:[/green] {exit_ip}")
+            targets.append(exit_ip)
+        except ValueError as e:
+            console.print(f"[red]{e}[/red]")
+            raise SystemExit(1)
 
     for raw in ip:
         try:
@@ -70,7 +82,7 @@ def check(ip, file, timeout, detail, output):
                 raise SystemExit(1)
 
     if not targets:
-        console.print("[red]No IPs specified. Use --ip or --file.[/red]")
+        console.print("[red]No IPs specified. Use --ip, --proxy, or --file.[/red]")
         raise SystemExit(1)
 
     # Deduplicate while preserving order
@@ -112,12 +124,11 @@ def run(timeout, detail, output):
     """Interactive mode -- paste IPs or proxy strings, get reputation reports."""
     console.print("\n[bold]ipvet[/bold] interactive mode\n")
     console.print(
-        "[dim]  Paste IPs or proxy strings (one per line).\n"
+        "[dim]  Paste IPs or SOCKS5 proxy strings (one per line).\n"
         "  Accepted formats:\n"
         "    1.2.3.4\n"
-        "    proxy.example.com:1080\n"
-        "    user:pass@proxy.example.com:1080\n"
-        "    socks5://user:pass@host:port\n"
+        "    socks5://user:pass@host:port  (connects through proxy)\n"
+        "    user:pass@host:port           (connects through proxy)\n"
         "  Enter a blank line when done.[/dim]\n"
     )
 
@@ -129,13 +140,25 @@ def run(timeout, detail, output):
             break
         if not line.strip():
             break
-        try:
-            resolved = resolve_to_ip(line)
-            targets.append(resolved)
-            if resolved != line.strip():
-                console.print(f"  [green]Resolved:[/green] {line.strip()} -> {resolved}")
-        except ValueError as e:
-            console.print(f"  [red]{e}[/red]")
+
+        raw = line.strip()
+        # If it looks like a proxy string (has @ or socks:// prefix), connect through it
+        if "@" in raw or raw.startswith("socks"):
+            try:
+                console.print(f"  [dim]Connecting through proxy...[/dim]")
+                exit_ip = _run(resolve_exit_ip(raw, timeout))
+                console.print(f"  [green]Exit IP:[/green] {exit_ip}")
+                targets.append(exit_ip)
+            except ValueError as e:
+                console.print(f"  [red]{e}[/red]")
+        else:
+            try:
+                resolved = resolve_to_ip(raw)
+                targets.append(resolved)
+                if resolved != raw:
+                    console.print(f"  [green]Resolved:[/green] {raw} -> {resolved}")
+            except ValueError as e:
+                console.print(f"  [red]{e}[/red]")
 
     if not targets:
         console.print("[red]No IPs provided.[/red]")

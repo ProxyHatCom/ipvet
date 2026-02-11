@@ -3,6 +3,46 @@ from __future__ import annotations
 import re
 import socket
 
+import aiohttp
+from aiohttp_socks import ProxyConnector
+
+EXIT_IP_URL = "http://ip-api.com/json?fields=query"
+
+
+def _build_proxy_url(raw: str) -> str:
+    """Normalize a proxy string to socks5://... URL format."""
+    raw = raw.strip()
+    if raw.startswith("socks5://") or raw.startswith("socks://"):
+        return raw
+    # user:pass@host:port
+    if "@" in raw:
+        return f"socks5://{raw}"
+    # host:port
+    if ":" in raw:
+        return f"socks5://{raw}"
+    return f"socks5://{raw}"
+
+
+async def resolve_exit_ip(proxy_str: str, timeout: float = 15.0) -> str:
+    """Connect through a SOCKS5 proxy and return the exit IP that servers see."""
+    proxy_url = _build_proxy_url(proxy_str)
+    connector = ProxyConnector.from_url(proxy_url)
+    try:
+        async with aiohttp.ClientSession(connector=connector) as session:
+            async with session.get(
+                EXIT_IP_URL,
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as resp:
+                data = await resp.json()
+                ip = data.get("query", "")
+                if not ip:
+                    raise ValueError(f"Could not determine exit IP for proxy: {proxy_str}")
+                return ip
+    except aiohttp.ClientError as e:
+        raise ValueError(f"Failed to connect through proxy {proxy_str}: {e}")
+    except Exception as e:
+        raise ValueError(f"Failed to connect through proxy {proxy_str}: {e}")
+
 
 def resolve_to_ip(target: str) -> str:
     """Resolve a proxy string or hostname to an IP address.

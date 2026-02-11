@@ -83,13 +83,19 @@ ipvet check -i 1.2.3.4
 ipvet check -i 1.2.3.4 -i 5.6.7.8 -i 9.10.11.12
 ```
 
-### Check from proxy strings
+### Check a SOCKS5 proxy's exit IP
 
-Accepts any common proxy format — the tool resolves the hostname to an IP automatically:
+Pass `--proxy` / `-p` to connect **through** the proxy and check the exit IP that servers actually see:
 
 ```bash
-ipvet check -i user:pass@gate.example.com:1080
-ipvet check -i socks5://user:pass@proxy.example.com:1080
+ipvet check -p user:pass@gate.example.com:1080
+ipvet check -p socks5://user:pass@proxy.example.com:1080
+```
+
+You can mix proxies and raw IPs in a single command:
+
+```bash
+ipvet check -p user:pass@gate.example.com:1080 -i 5.6.7.8
 ```
 
 ### Check from a file
@@ -120,10 +126,11 @@ ipvet check -i 1.2.3.4 -d
 
 | Flag | Short | Default | Description |
 |---|---|---|---|
-| `--ip` | `-i` | — | IP address or proxy string to check |
-| `--file` | `-f` | — | File with IPs/proxies (one per line) |
+| `--ip` | `-i` | — | IP address to check |
+| `--proxy` | `-p` | — | SOCKS5 proxy — connects through it to find exit IP |
+| `--file` | `-f` | — | File with IPs (one per line) |
 | `--detail` | `-d` | off | Show per-IP blacklist breakdown |
-| `--timeout` | | `10s` | Per-request timeout |
+| `--timeout` | | `15s` | Per-request timeout |
 | `--output` | `-o` | — | Export results to JSON file |
 
 ## Scoring
@@ -184,7 +191,7 @@ ipvet check -i 1.2.3.4 -o results.json
 
 ## How it works
 
-1. **Resolve** — proxy strings and hostnames are resolved to IPs
+1. **Resolve** — with `--proxy`, connects through the SOCKS5 proxy to discover the real exit IP. With `--ip`, resolves hostnames via DNS.
 2. **Geo lookup** — [ip-api.com](http://ip-api.com) provides ISP, ASN, country, and datacenter/proxy/mobile classification
 3. **DNSBL scan** — 12 blacklists are queried in parallel via reverse-IP DNS lookups
 4. **Score** — penalties are applied based on blacklist hits and IP classification
@@ -196,7 +203,7 @@ No API keys required. All data sources are free.
 This tool is provider-agnostic. Here's an example checking IPs from [ProxyHat](https://proxyhat.com/?utm_source=github&utm_medium=repo&utm_campaign=ipvet):
 
 ```bash
-ipvet check -i user:pass@gate.proxyhat.com:1080
+ipvet check -p user:pass@gate.proxyhat.com:1080
 ```
 
 ## Development
