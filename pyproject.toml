@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ipvet"
+version = "1.0.0"
+description = "Check proxy IP reputation before you burn requests."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "proxybrad", email = "marketing@proxyhat.com"},
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Internet",
+    "Topic :: System :: Networking",
+    "Environment :: Console",
+]
+dependencies = [
+    "click>=8.0",
+    "aiohttp>=3.9",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio>=0.21",
+]
+
+[project.urls]
+Homepage = "https://github.com/ProxyHatCom/ipvet"
+Repository = "https://github.com/ProxyHatCom/ipvet"
+Issues = "https://github.com/ProxyHatCom/ipvet/issues"
+
+[project.scripts]
+ipvet = "ipvet.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ipvet*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
