@@ -13,5 +13,5 @@ def test_help_lists_commands():
 
 def test_version_matches_package():
     result = CliRunner().invoke(main, ["--version"])
-    if result.exit_code == 0:
-        assert __version__ in result.output
+    assert result.exit_code == 0, result.output
+    assert __version__ in result.output
