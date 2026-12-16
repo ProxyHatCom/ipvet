@@ -47,6 +47,12 @@ Proxy lists are black boxes. You pay for 1,000 IPs but have no idea:
 
 ## Install
 
+```bash
+pipx install ipvet
+```
+
+Or, until you have it from PyPI, straight from git (always works):
+
 **macOS**
 
 ```bash
