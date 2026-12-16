@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,14 +7,22 @@ name = "ipvet"
 version = "1.0.0"
 description = "Check proxy IP reputation before you burn requests."
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
 requires-python = ">=3.10"
+license-files = ["LICENSE"]
+keywords = ["proxy", "socks5", "cli", "proxyhat", "ip-reputation", "dnsbl"]
 authors = [
-    {name = "proxybrad", email = "marketing@proxyhat.com"},
+    {name = "ProxyHat", email = "marketing@proxyhat.com"},
 ]
 classifiers = [
+    "Development Status :: 5 - Production/Stable",
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
     "Topic :: Internet",
     "Topic :: System :: Networking",
     "Environment :: Console",
@@ -30,12 +38,14 @@ dependencies = [
 dev = [
     "pytest>=7.0",
     "pytest-asyncio>=0.21",
+    "build>=1.0",
 ]
 
 [project.urls]
 Homepage = "https://github.com/ProxyHatCom/ipvet"
 Repository = "https://github.com/ProxyHatCom/ipvet"
 Issues = "https://github.com/ProxyHatCom/ipvet/issues"
+Changelog = "https://github.com/ProxyHatCom/ipvet/blob/main/CHANGELOG.md"
 
 [project.scripts]
 ipvet = "ipvet.cli:main"
@@ -46,3 +56,4 @@ include = ["ipvet*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
